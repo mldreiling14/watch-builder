@@ -29,6 +29,20 @@ def secret(name, default=""):
         return default
 
 
+def log(*parts):
+    print(*parts, flush=True)  # flush so the line shows in the logs right away
+
+
+def mail_login():
+    """Sender address and password, or the names of the secrets that are missing."""
+    user, password = str(secret("SMTP_USER")).strip(), str(secret("SMTP_PASSWORD")).strip()
+    host = str(secret("SMTP_HOST") or "smtp.gmail.com").strip()
+    if host == "smtp.gmail.com":
+        password = "".join(password.split())  # Google shows app passwords with spaces
+    missing = [n for n, v in (("SMTP_USER", user), ("SMTP_PASSWORD", password)) if not v]
+    return user, password, host, missing
+
+
 def connect():
     con = sqlite3.connect(DB)
     con.execute(
@@ -68,8 +82,9 @@ def save(s):
 
 
 def email(s):
-    user, password = secret("SMTP_USER"), secret("SMTP_PASSWORD")
-    if not (user and password):
+    user, password, host, missing = mail_login()
+    if missing:
+        log("email skipped: not set in Secrets:", ", ".join(missing))
         return False
     m = EmailMessage()
     m["Subject"] = f"Watch design from {s['who']}"
@@ -82,9 +97,10 @@ def email(s):
     )
     if s["png"]:
         m.add_attachment(s["png"], maintype="image", subtype="png", filename="watch.png")
-    with smtplib.SMTP_SSL(secret("SMTP_HOST", "smtp.gmail.com"), 465, timeout=20) as server:
+    with smtplib.SMTP_SSL(host, 465, timeout=20) as server:
         server.login(user, password)
         server.send_message(m)
+    log("email sent")
     return True
 
 
@@ -93,14 +109,14 @@ def receive(value):
     try:
         s = tidy(value)
     except Exception as e:
-        print("Rejected submission:", repr(e))
+        log("rejected submission:", repr(e))
         return False
     ok = False
     for step in (save, email):
         try:
             ok = step(s) is not False or ok
         except Exception as e:
-            print(f"{step.__name__} failed:", repr(e))
+            log(f"{step.__name__} failed:", repr(e))
     return ok
 
 
@@ -115,6 +131,20 @@ def orders_page():
         if given:
             st.error("Wrong password.")
         return
+    missing = mail_login()[3]
+    if missing:
+        st.warning("Submissions are not being emailed. Missing from Secrets: " + ", ".join(missing))
+    elif st.button("Send a test email"):
+        test = dict(who="Test", sheet=[("Test", "Email is working")], note="", code="none", png=b"")
+        try:
+            with st.spinner("Sending…"):
+                email(test)
+            st.success(f"Sent to {secret('NOTIFY_EMAIL') or secret('SMTP_USER')}. Check spam if it is not in your inbox.")
+        except smtplib.SMTPAuthenticationError:
+            st.error("The mail server refused the login. For Gmail, SMTP_PASSWORD must be an app password for the SMTP_USER account.")
+        except Exception as e:
+            log("test email failed:", repr(e))
+            st.error(f"The email could not be sent: {type(e).__name__}. Details are in the app's logs.")
     with closing(connect()) as con:
         rows = con.execute("SELECT at, who, note, sheet, code, png FROM submissions ORDER BY at DESC").fetchall()
     if not rows:
