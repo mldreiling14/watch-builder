@@ -7,6 +7,7 @@ import hmac
 import json
 import smtplib
 import sqlite3
+import ssl
 from contextlib import closing
 from datetime import datetime, timezone
 from email.message import EmailMessage
@@ -41,6 +42,32 @@ def mail_login():
         password = "".join(password.split())  # Google shows app passwords with spaces
     missing = [n for n, v in (("SMTP_USER", user), ("SMTP_PASSWORD", password)) if not v]
     return user, password, host, missing
+
+
+def open_mail(user, password, host):
+    """Log in to the mail server: SSL on port 465 first, then STARTTLS on port 587."""
+    problems = []
+    for port in (465, 587):
+        server, step = None, "connect"
+        try:
+            if port == 465:
+                server = smtplib.SMTP_SSL(host, port, timeout=20, context=ssl.create_default_context())
+            else:
+                server = smtplib.SMTP(host, port, timeout=20)
+                step = "encrypt"
+                server.starttls(context=ssl.create_default_context())
+            step = "login"
+            server.login(user, password)
+            return server
+        except smtplib.SMTPAuthenticationError:
+            server.close()
+            raise
+        except (smtplib.SMTPException, OSError) as e:
+            if server:
+                server.close()
+            problems.append(f"port {port} at {step}: {type(e).__name__}")
+            log("mail server", host, problems[-1], repr(e))
+    raise ConnectionError("; ".join(problems))
 
 
 def connect():
@@ -97,8 +124,7 @@ def email(s):
     )
     if s["png"]:
         m.add_attachment(s["png"], maintype="image", subtype="png", filename="watch.png")
-    with smtplib.SMTP_SSL(host, 465, timeout=20) as server:
-        server.login(user, password)
+    with open_mail(user, password, host) as server:
         server.send_message(m)
     log("email sent")
     return True
@@ -144,7 +170,7 @@ def orders_page():
             st.error("The mail server refused the login. For Gmail, SMTP_PASSWORD must be an app password for the SMTP_USER account.")
         except Exception as e:
             log("test email failed:", repr(e))
-            st.error(f"The email could not be sent: {type(e).__name__}. Details are in the app's logs.")
+            st.error(f"The email could not be sent. {type(e).__name__}: {e}")
     with closing(connect()) as con:
         rows = con.execute("SELECT at, who, note, sheet, code, png FROM submissions ORDER BY at DESC").fetchall()
     if not rows:
