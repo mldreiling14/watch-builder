@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Watch builder</title>
+<meta name="claude:search" content="A build-your-own-watch configurator. Swap cases, bezels, dials, hands and bands on a large flat 2D watch whose hands run live, or lay out the parts. Dial layouts include date, day and date, GMT, small seconds and chronograph. Salmon background with picture tiles for each part. Also called a watch customizer, watch designer or watch mod simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--stage:light-dark(#eba890,#6b392c);--bg:light-dark(#fff,#1d1412);--ink:light-dark(#2a1510,#f8e9e3);--soft:light-dark(#f8e6df,#33211c);--mute:light-dark(#75534a,#c9a599);--acc:light-dark(#1d3fae,#a9bdff);--on:light-dark(#fff,#101a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Jost,Futura,"Century Gothic",sans-serif;overflow:hidden;display:grid;grid-template-rows:minmax(0,54fr) minmax(0,46fr)}
+[hidden]{display:none!important}button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(min-width:820px){body{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(360px,420px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{position:relative;background:var(--stage);overflow:hidden;transition:background .4s}
+#stage.night{background:#0e0f0e;color:#e9efe9}
+#w{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#stage>.top,#stage>.bot{position:absolute;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:1;pointer-events:none}
+#stage>.top{top:8px}#stage>.bot{bottom:10px;align-items:flex-end}
+#stage>div>*{pointer-events:auto}
+h1{font-size:22px;font-weight:500;line-height:1.1;margin:10px 0 0 4px;max-width:5em}
+.grp{display:flex;background:var(--bg);color:var(--ink);border-radius:24px;padding:2px}
+.col{flex-direction:column}
+.grp button{min-width:44px;height:44px;padding:0 13px;border-radius:22px;display:grid;place-items:center;font-size:15px}
+.grp button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grp button:disabled{opacity:.35;cursor:default}
+.grp svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lonly *{visibility:hidden}.lonly .lu{visibility:visible;fill:#8dffc0;stroke:none}
+[data-go]{cursor:pointer}
+.cap{font:500 11px Jost,sans-serif;text-anchor:middle;fill:var(--ink)}.night .cap{fill:#e9efe9}
+#open2{display:none}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<main id="stage">
+ <div class="top"><h1>Watch builder</h1><button id="open2" class="go">Submit watch</button>
+  <div class="grp"><button id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg></button><button id="redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h3"/></svg></button><button id="mix" aria-label="Random build"><svg viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button></div></div>
+ <svg id="w" viewBox="-165 -190 330 380" role="img" aria-label="Your watch"></svg>
+ <div class="bot"><div class="grp" id="views"><button data-v="front">Front</button><button data-v="parts">Parts</button></div>
+  <div class="grp col" id="mods"><button id="chrono" hidden>Start</button><button id="lights" aria-pressed="false" aria-label="Lights off, show lume"><svg viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10Z"/></svg></button><button id="pose" aria-pressed="false" aria-label="Set hands to ten past ten"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m7 9 5 3 5-4"/></svg></button></div></div>
+</main>
+<style>
+#side{display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--bg)}
+#tabs{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 8px;border-bottom:1px solid var(--soft)}
+#tabs button{flex:1 0 auto;height:48px;padding:0 9px;color:var(--mute);border-bottom:3px solid transparent}
+#tabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-color:var(--acc)}
+#panel{overflow-y:auto;padding:12px 16px 28px}
+#panel h2{font-size:16px;font-weight:500;margin:14px 0 6px}#panel h2:first-child{margin-top:0}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 16px}
+.t{flex:0 0 88px;font-size:14px;line-height:1.2;text-align:center}
+.t svg{display:block;width:100%;height:88px;border-radius:14px;background:var(--soft);margin-bottom:5px}
+.t[aria-pressed=true]{font-weight:600}.t[aria-pressed=true] svg{box-shadow:0 0 0 3px var(--acc)}
+.s{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--mute)}
+.s[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}
+label.s{display:grid;place-items:center;background:conic-gradient(#d43,#dc3,#3a6,#38c,#83c,#d43);overflow:hidden}label.s input{opacity:0;width:44px;height:44px}
+.g{flex:none;height:44px;padding:0 16px;border-radius:22px;background:var(--soft)}.g[aria-pressed=true],.go{background:var(--acc);color:var(--on)}
+.f{display:flex;gap:8px}.f input{flex:1;height:44px;font-size:16px;border:1px solid var(--mute);border-radius:12px;background:none;padding:0 12px;width:100%}
+#panel p{margin:8px 0;color:var(--mute);font-size:15px}
+.warn{display:flex;gap:10px;align-items:center;background:light-dark(#fff0b8,#54420c);color:var(--ink);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:15px;line-height:1.3}.warn span{flex:1}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 18px;margin:8px 0 12px}dt{color:var(--mute)}dd{margin:0;text-align:right}
+[data-r=mov],[data-r=dial]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px;align-items:start}[data-r=mov] svg,[data-r=dial] svg{height:auto;aspect-ratio:1}
+.sv{position:relative;flex:0 0 88px}.sv .x{position:absolute;top:0;right:0;width:36px;height:36px;font-size:20px;line-height:1}
+@media(min-width:820px){.row{flex-wrap:wrap}#panel{padding:18px 20px 40px}#side{border:0}h1{font-size:34px}}
+#sub{padding:10px 16px;border-top:1px solid var(--soft)}#sub button,#sd .go{width:100%;height:48px;border-radius:24px;font-weight:600}
+#sd{border:0;border-radius:20px;background:var(--bg);color:var(--ink);width:min(400px,calc(100vw - 32px));padding:22px}#sd::backdrop{background:#0008}
+#sd h2{font-size:24px;font-weight:500;margin:0 0 12px}#sd label{display:block;margin:0 0 4px}#sd input,#sd textarea{font:inherit;color:inherit;width:100%;border:1px solid var(--mute);border-radius:12px;background:none;padding:10px 12px;margin-bottom:12px}#sd .no{width:100%;height:44px;margin-top:4px}#sd p{margin:0 0 12px}
+</style>
+<style>
+/* phones: touch behaviour, older iOS colours, compact controls */
+html{-webkit-text-size-adjust:100%}body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button,label,[data-go]{touch-action:manipulation}
+#stage,#tabs,.row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.row,#tabs{overscroll-behavior-x:contain}
+body:not(.st) #sub{display:none}
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--stage:#eba890;--bg:#fff;--ink:#2a1510;--soft:#f8e6df;--mute:#75534a;--acc:#1d3fae;--on:#fff}}
+@media(max-width:819px),(max-height:500px){
+ #stage>.bot .col{flex-direction:row}.grp button{padding:0 12px}
+ .st h1,.st #sub{display:none}.st #open2{display:block;height:48px;padding:0 20px;border-radius:24px;font-weight:600}
+ #sd{margin-top:12px;max-height:calc(100% - 24px);overflow-y:auto}#sd textarea{height:72px}}
+@media(max-width:819px) and (orientation:portrait){body{grid-template-rows:minmax(0,50fr) minmax(0,50fr)}#tabs{padding:0 4px}#tabs button{padding:0 8px}}
+@media(max-height:500px) and (orientation:landscape){body{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(300px,46%)}h1{font-size:20px}#tabs button{height:44px}}
+@media(max-width:350px){.grp button{min-width:40px;padding:0 9px}.st #open2{padding:0 14px}}
+</style>
+<aside id="side"><div id="tabs" role="tablist" aria-label="Watch parts"></div><div id="panel" role="tabpanel"></div><div id="sub"><button class="go" id="open">Submit this watch</button></div></aside>
+<dialog id="sd" aria-labelledby="sh"><h2 id="sh">Submit this watch</h2><form id="so"><label for="who">Your name</label><input id="who" maxlength="60" required autocomplete="name" autocapitalize="words" enterkeyhint="next"><label for="note">Notes (optional)</label><textarea id="note" rows="3" maxlength="600"></textarea><p id="sm" role="status"></p><button class="go" id="send">Submit</button></form><button class="no" id="no">Keep editing</button></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const rng=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+/* ---------- catalogue ---------- */
+const FIN={steel:['Steel','#f6f7f7','#b9bdc0','#74797d'],titanium:['Titanium','#cfcdc8','#98958f','#5c5a56'],black:['Black','#5c5f63','#2d2f32','#121314'],gold:['Gold','#fdeab0','#d9ab4a','#8f6420'],rose:['Rose gold','#fddccb','#d79a7d','#8c5440'],bronze:['Bronze','#e6c18c','#a9773c','#5d3b18']};
+const HF={...FIN,white:['White','#ffffff','#f3f0e6','#d5d1c4'],blue:['Heat blue','#5f8cf0','#2450b5','#122c70']};
+const MOV={quartz:{n:'No date',b:6},nh35:{n:'Date',b:6,date:1},day:{n:'Day and date',b:6,date:1,day:1},nh34:{n:'GMT',b:6,date:1,gmt:1},
+ eta6497:{n:'Seconds at 9',b:5,sub:9},sub6:{n:'Seconds at 6',b:5,sub:6},bi:{n:'Two-dial chrono',b:8,chr:2},tri:{n:'Chrono 3-6-9',b:8,chr:3},top:{n:'Chrono 6-9-12',b:8,chr:4},topd:{n:'Chrono 6-9-12, date',b:8,date:1,chr:4}};
+const O={
+ shape:{round:'Round',cushion:'Cushion',square:'Square'},finish:FIN,mm:{36:'36 mm',38:'38 mm',40:'40 mm',42:'42 mm',44:'44 mm'},
+ bezel:{smooth:'Smooth',fluted:'Fluted',dive:'Dive',gmt:'24-hour',tachy:'Tachymeter'},
+ dial:{baton:'Baton',diver:'Diver',field:'Field',roman:'Roman',sector:'Sector',minimal:'Minimal'},
+ tex:{matte:'Matte',sun:'Sunburst',fume:'Smoked',waffle:'Waffle',wave:'Waves'},subc:{match:'Matching',contrast:'Contrast'},
+ hands:{baton:'Baton',dauphine:'Dauphine',sword:'Sword',leaf:'Leaf',ring:'Ring tip',arrow:'Broad arrow'},hcol:HF,
+ band:{leather:'Leather',rubber:'Rubber',nato:'NATO',link3:'Three-link',link5:'Five-link',mesh:'Mesh'},stitch:{none:'None',tone:'Tonal',white:'White',red:'Red'},stripe:{plain:'Plain',center:'Centre',twin:'Twin'},
+ mov:MOV};
+const C={ins:['#17181a','#16305f','#1d5a43','#8e1f24','#c9c6bd','#d9712b'],dcol:['#17181a','#f4f0e4','#1b3a72','#e8a58b','#1f5b46','#dcc48c','#8c2328','#a9d3dc','#7b7f83'],scol:['#d22f27','#e8752a','#f0c02f','#f4f0e4','#17181a','#2450b5','#b9bdc0'],bcol:['#1c1b1b','#6b3d22','#b5713a','#1d2f4f','#47523a','#d8cbb2','#8c2328','#d9712b'],b2:['#d8cbb2','#8c2328','#d9712b','#1d2f4f','#1c1b1b','#7b7f83']};
+const D={shape:'round',finish:'steel',mm:'40',bezel:'dive',ins:'#16305f',dial:'diver',dcol:'#1b3a72',tex:'sun',subc:'match',hands:'sword',hcol:'steel',scol:'#e8752a',band:'rubber',bcol:'#1d2f4f',b2:'#d8cbb2',stitch:'tone',stripe:'center',mov:'nh35'};
+const PRE=[['Harbour diver',{}],
+['Sunday dress',{mm:'38',finish:'rose',bezel:'smooth',dial:'baton',dcol:'#f4f0e4',tex:'sun',hands:'dauphine',hcol:'rose',scol:'#b9bdc0',band:'leather',bcol:'#6b3d22',mov:'nh35'}],
+['Trail field',{mm:'38',finish:'titanium',bezel:'smooth',dial:'field',dcol:'#17181a',tex:'matte',hands:'baton',hcol:'white',scol:'#d22f27',band:'nato',bcol:'#47523a',b2:'#d8cbb2',stripe:'plain'}],
+['Pit wall',{mm:'42',bezel:'tachy',ins:'#17181a',dial:'baton',dcol:'#f4f0e4',tex:'matte',subc:'contrast',hands:'baton',hcol:'black',scol:'#d22f27',band:'link3',mov:'tri'}],
+['Two zones',{bezel:'gmt',ins:'#8e1f24',dial:'diver',dcol:'#17181a',tex:'matte',hands:'arrow',scol:'#d22f27',band:'link5',mov:'nh34'}],
+['Drafting table',{shape:'square',mm:'36',bezel:'smooth',dial:'minimal',dcol:'#e8a58b',tex:'matte',hands:'leaf',hcol:'blue',scol:'#2450b5',band:'mesh',mov:'quartz'}],
+['Pocket heir',{shape:'cushion',mm:'44',finish:'bronze',bezel:'smooth',dial:'roman',dcol:'#dcc48c',tex:'fume',hands:'ring',hcol:'blue',scol:'#2450b5',band:'leather',bcol:'#b5713a',stitch:'white',mov:'eta6497'}]];
+const clean=o=>{const s={...D};for(const k in D){const v=k==='mov'?({eta2824:'nh35',v7750:'tri'}[o?.mov]||o?.mov):o?.[k];if(O[k]){if(Object.hasOwn(O[k],String(v)))s[k]=String(v)}else if(/^#[0-9a-f]{6}$/i.test(v))s[k]=v}return s};
+/* ---------- shared paint ---------- */
+$('defs').innerHTML=Object.entries(HF).map(([k,[,a,b,c]])=>`<linearGradient id="g-${k}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient><linearGradient id="i-${k}" x1="1" y1="1" x2="0" y2="0"><stop stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient><linearGradient id="h-${k}"><stop stop-color="${c}"/><stop offset=".25" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')+`
+<linearGradient id="shade"><stop stop-opacity=".35"/><stop offset=".22" stop-color="#fff" stop-opacity=".16"/><stop offset=".6" stop-opacity="0"/><stop offset="1" stop-opacity=".4"/></linearGradient>
+<radialGradient id="fume"><stop offset=".25" stop-opacity="0"/><stop offset="1" stop-opacity=".72"/></radialGradient>
+<radialGradient id="edge"><stop offset=".86" stop-opacity="0"/><stop offset="1" stop-opacity=".3"/></radialGradient>
+<pattern id="waffle" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 9V0H9" fill="none" stroke="#000" stroke-opacity=".3"/><path d="M1.2 9V1.2H9" fill="none" stroke="#fff" stroke-opacity=".22"/></pattern>
+<pattern id="wave" width="24" height="10" patternUnits="userSpaceOnUse"><path d="M0 5q6-7 12 0t12 0" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2"/><path d="M0 7q6-7 12 0t12 0" fill="none" stroke="#fff" stroke-opacity=".16"/></pattern>
+<pattern id="mesh" width="8" height="6" patternUnits="userSpaceOnUse"><path d="M0 0l4 3 4-3M0 6l4-3 4 3" fill="none" stroke="#000" stroke-opacity=".38" stroke-width="1.3"/><path d="M0 1.4l4 3 4-3" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width=".7"/></pattern>
+<pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h4M0 3h4" stroke="#000" stroke-opacity=".16"/><path d="M0 2h4" stroke="#fff" stroke-opacity=".1"/></pattern>
+`;
+const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)/255};
+const ink=h=>lum(h)>.5?'#1c1a19':'#f6f2e8',LU='#eef0d2';
+const P=(a,r)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)].map(v=>+v.toFixed(2));
+const at=(a,r,s)=>`<g transform="rotate(${a}) translate(0 ${-r})">${s}</g>`;
+const tx=(x,y,s,t,o='')=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" dominant-baseline="central" font-family="Jost,Futura,sans-serif" ${o}>${t}</text>`;
+const lugw=s=>({36:18,38:20,40:20,42:22,44:22})[s.mm],K=s=>s.mm/40,half=s=>lugw(s)*3.05/K(s);
+/* ---------- parts ---------- */
+function band(s){
+ const h=half(s)-1.5,e=h*.82,Y=460,wd=y=>y>330?e:h+(e-h)*(y-100)/230,m=s.finish,b=s.bcol;
+ const shp=`M${-h} 96L${-e} 330V${Y}H${e}V330L${h} 96Z`,one=lo=>{let o='';
+ if(s.band==='leather'){const st={tone:lum(b)>.45?'#00000066':'#ffffff66',white:'#f4efe2',red:'#d22f27'}[s.stitch];
+  o=`<path d="${shp}" fill="${b}"/><path d="${shp}" fill="url(#shade)"/>`+(st?`<path d="M${-h+7} 140L${-e+7} 330V${Y}M${h-7} 140L${e-7} 330V${Y}M${-h+7} 140H${h-7}" fill="none" stroke="${st}" stroke-width="2.4" stroke-dasharray="7 4.5" stroke-linecap="round"/>`:'')+(lo?rng(6,i=>`<ellipse cy="${250+i*30}" rx="3.6" ry="5" fill="#000" opacity=".65"/>`):'')}
+ else if(s.band==='rubber')o=`<path d="${shp}" fill="${b}"/><path d="${shp}" fill="url(#shade)"/>`+rng(4,i=>`<rect x="${-h*.62}" y="${146+i*13}" width="${h*1.24}" height="6" rx="3" fill="#000" opacity=".4"/><rect x="${-h*.62}" y="${151+i*13}" width="${h*1.24}" height="1.4" rx=".7" fill="#fff" opacity=".22"/>`)+rng(lo?8:0,i=>`<rect x="-9" y="${222+i*26}" width="18" height="8" rx="4" fill="#000" opacity=".6"/>`);
+ else if(s.band==='nato'){const v=(x,w)=>`<path d="M${x*h} 96L${x*e} 330V${Y}H${(x+w)*e}V330L${(x+w)*h} 96Z" fill="${s.b2}"/>`;
+  o=`<path d="${shp}" fill="${b}"/>${s.stripe==='center'?v(-.24,.48):s.stripe==='twin'?v(-.62,.3)+v(.32,.3):''}<path d="${shp}" fill="url(#weave)"/>`+(lo?`<rect x="${-h-5}" y="212" width="${2*h+10}" height="13" rx="4" fill="url(#g-${m})"/>`+rng(5,i=>`<ellipse cy="${255+i*28}" rx="3" ry="4.4" fill="#000" opacity=".7"/>`):'')}
+ else if(s.band==='mesh')o=`<path d="${shp}" fill="url(#h-${m})"/><path d="${shp}" fill="url(#mesh)"/>`;
+ else{const f=s.band==='link5',H=f?15:24;o=`<path d="${shp}" fill="${FIN[m][3]}"/>`;
+  for(let y=100;y<Y;y+=H){const w=wd(y),c=f?[[-1,.5],[-.48,.29],[-.17,.34],[.19,.29],[.5,.5]]:[[-1,.58],[-.4,.8],[.42,.58]];
+   o+=c.map(([x,q],i)=>`<rect x="${(x*w).toFixed(1)}" y="${y+(f&&i%2?-H/2:0)+.6}" width="${(q*w).toFixed(1)}" height="${H-1.6}" rx="${f&&i>0&&i<4?6:2.5}" fill="url(#${(f?i%4:i===1)?'g':'i'}-${m})"/>`).join('')}
+  o+=`<path d="${shp}" fill="url(#shade)" opacity=".6"/>`}
+ return o};
+ return `<g class="p-band"><path d="${shp}M${-h} -96L${-e} -330V${-Y}H${e}V-330L${h} -96Z" transform="translate(9 11)" opacity=".16"/><g class="bt"><g transform="scale(1 -1)">${one(0)}</g></g><g class="bb">${one(1)}</g></g>`}
+const body=s=>s.shape==='round'?'<circle r="122" F/>':s.shape==='cushion'?'<path d="M-124 0C-124-104-104-124 0-124S124-104 124 0 104 124 0 124-124 104-124 0Z" F/>':'<rect x="-117" y="-117" width="234" height="234" rx="24" F/>';
+function cas(s,hole){
+ const m=s.finish,h=half(s),M=MOV[s.mov],B=body(s),sq=s.shape!=='round',x=sq?108:108;
+ const lug=`<path d="M${h} -60V-141Q${h} -148 ${h+6} -148H${h+13}Q${h+22} -147 ${h+25} -137L${x} -56Z" F/>`;
+ const lugs=f=>['1 1','-1 1','1 -1','-1 -1'].map(t=>`<g transform="scale(${t})">${lug.replace('F',f)}</g>`).join('');
+ const sh='opacity=".2"';
+ return `<g class="p-case" data-go="case"><g transform="translate(9 11)">${lugs(sh)}${B.replace('F',sh)}</g>
+ <rect x="118" y="-7" width="8" height="14" fill="${FIN[m][3]}"/><rect x="123" y="-15" width="17" height="30" rx="4" fill="url(#g-${m})"/>${rng(6,i=>`<path d="M125 ${-11+i*4.4}h14" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/>`)}
+ ${M.chr?[-1,1].map(d=>`<g transform="rotate(${d*27})"><rect x="116" y="-6" width="14" height="12" fill="${FIN[m][3]}"/><rect x="${sq?136:128}" y="-9" width="11" height="18" rx="4" fill="url(#g-${m})"/>${sq?`<rect x="118" y="-5" width="20" height="10" fill="${FIN[m][3]}"/>`:''}</g>`).join(''):''}
+ ${lugs(`fill="url(#h-${m})"`)}${B.replace('F',`fill="url(#g-${m})"`)}${B.replace('F',`fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" transform="scale(.985)"`)}
+ ${hole?(s.shape==='square'?'<rect x="-96" y="-96" width="192" height="192" rx="14" fill="var(--stage)"/>':'<circle r="98" fill="var(--stage)"/>'):''}</g>`}
+const ds=s=>s.shape==='square'?1.02:{smooth:1.07,fluted:.99}[s.bezel]||.92;
+function bez(s){
+ const m=s.finish;if(s.shape==='square')return `<g class="p-bezel"><rect x="-104" y="-104" width="208" height="208" rx="18" fill="none" stroke="url(#i-${m})" stroke-width="12"/></g>`;
+ let o='';const ring=(r,w,f,x='')=>`<circle r="${r}" fill="none" stroke="${f}" stroke-width="${w}" ${x}/>`,i=ink(s.ins);
+ if(s.bezel==='smooth')o=ring(112,12,`url(#i-${m})`)+ring(117,1,'#fff','opacity=".5"');
+ else if(s.bezel==='fluted')o=ring(109,20,`url(#g-${m})`)+rng(72,k=>at(k*5,109,`<path d="M-4.6-10H0L-.2 10H-4Z" fill="#000" opacity=".34"/><path d="M0-10H4.6L4 10H.2Z" fill="#fff" opacity=".4"/>`));
+ else{o=ring(107,25,`url(#i-${m})`)+ring(118.5,3,FIN[m][3],'stroke-dasharray="3 2.2"')+ring(105,21,s.ins);
+  if(s.bezel==='dive')o+=rng(60,k=>k%5?(k<20?at(k*6,106,`<rect x="-.7" y="-6" width="1.4" height="9" fill="${i}"/>`):''):k%10?at(k*6,105,`<rect x="-2" y="-7" width="4" height="14" fill="${i}"/>`):k?at(k*6,105,tx(0,.5,15,k,`fill="${i}" font-weight="600"`)):at(0,105,`<path d="M-9-7H9L0 9Z" fill="${i}"/><circle class="lu" cy="-1.5" r="3.6" fill="${LU}"/>`));
+  if(s.bezel==='gmt')o+=`<path d="M-105 0A105 105 0 0 1 105 0" fill="none" stroke="#17181a" stroke-width="21"/>`+rng(24,k=>at(k*15,105,k===0?`<path class="lu" d="M-8-7H8L0 8Z" fill="${LU}"/>`:k%2?`<circle r="1.8" fill="${k>6&&k<18?i:'#f6f2e8'}"/>`:tx(0,.5,13,k,`fill="${k>=6&&k<=18?i:'#f6f2e8'}" font-weight="600"`)));
+  if(s.bezel==='tachy')o+=[60,70,80,90,100,120,140,160,200,240,300,400].map(v=>at(21600/v,105,tx(0,.5,11,v,`fill="${i}" font-weight="600"`))).join('')+at(20,105,tx(0,.5,7,'units/h',`fill="${i}"`))}
+ return `<g class="p-bezel" data-go="case">${o}${ring(95,2.5,'#000','opacity=".35"')}</g>`}
+function dial(s){
+ const sq=s.shape==='square',M=MOV[s.mov],c=s.dcol,i=ink(c),mt=`url(#g-${s.hcol})`,L=lum(c)>.5?'#dfe3bd':LU;
+ const k=(a,r)=>{const t=a*Math.PI/180;return sq?r*.93/Math.max(Math.abs(Math.sin(t)),Math.abs(Math.cos(t))):r};
+ const base=f=>sq?`<rect x="-94" y="-94" width="188" height="188" rx="10" ${f}/>`:`<circle r="100" ${f}/>`;
+ const d3=M.date,hidden=h=>M.chr===3?[3,6,9].includes(h):M.chr===4?[6,9,12].includes(h):M.chr?[3,9].includes(h):h===M.sub;
+ const lbl=(f,r,sz,o,rot)=>rng(12,n=>{const h=n||12;if(hidden(h)||(d3&&h===3))return'';const t=f(h),[x,y]=P(n*30,k(n*30,r));return t===''?'':rot?at(n*30,k(n*30,r),tx(0,0,sz,t,o)):tx(x,y,sz,t,o)});
+ const mins=(r1,r2,w=1)=>rng(60,n=>{const a=n*6,[x,y]=P(a,k(a,r1)),[u,v]=P(a,k(a,n%5?r2:r2-2));return`<path d="M${x} ${y}L${u} ${v}" stroke="${i}" stroke-width="${n%5?w:w*2}"/>`});
+ let o=base(`fill="${c}"`);
+ if(s.tex==='sun')o+=`<g ${sq?'':''}>`+rng(24,n=>{const e1=v=>P(v,sq?k(v,v%90===45?97.8:101):100),[a,b]=e1(n*15),[d,e]=e1(n*15+15),q=Math.cos(n*15*Math.PI/90+.9);return`<path d="M0 0L${a} ${b}L${d} ${e}Z" fill="${q>0?'#fff':'#000'}" opacity="${(Math.abs(q)*.24).toFixed(2)}"/>`})+'</g>';
+ if(s.tex==='fume')o+=base('fill="url(#fume)"');if(s.tex==='waffle'||s.tex==='wave')o+=base(`fill="url(#${s.tex})"`);
+ if(!sq)o+=base('fill="url(#edge)"');
+ const hrs=f=>rng(12,n=>d3&&n===3?'':f(n));
+ if(s.dial==='baton')o+=mins(96,92)+hrs(n=>at(n*30,k(n*30,79),`<g stroke="#000" stroke-opacity=".35" stroke-width=".7">${n?`<rect x="-2.8" y="-10" width="5.6" height="22" fill="${mt}"/>`:`<rect x="-7" y="-10" width="5.6" height="22" fill="${mt}"/><rect x="1.4" y="-10" width="5.6" height="22" fill="${mt}"/>`}</g>`));
+ if(s.dial==='diver')o+=mins(97,93)+hrs(n=>at(n*30,k(n*30,79),n?n%3?`<circle r="8" fill="${mt}"/><circle class="lu" r="6.2" fill="${L}"/>`:`<rect x="-5.5" y="-10" width="11" height="24" rx="2" fill="${mt}"/><rect class="lu" x="-3.7" y="-8.2" width="7.4" height="20.4" rx="1" fill="${L}"/>`:`<path d="M-12-10H12L0 15Z" fill="${mt}"/><path class="lu" d="M-8.6-8H8.6L0 10.6Z" fill="${L}"/>`));
+ if(s.dial==='field')o+=mins(97,91,1.3)+lbl(h=>h,75,23,`class="lu" fill="${i}" font-weight="500"`)+lbl(h=>[11,12,1].includes(h)?'':h+12,52,8.5,`fill="${i}"`);
+ if(s.dial==='roman')o+=mins(97,91)+(sq?'':`<circle r="97" fill="none" stroke="${i}"/><circle r="91" fill="none" stroke="${i}"/>`)+lbl(h=>['I','II','III','IIII','V','VI','VII','VIII','IX','X','XI','XII'][h-1],77,20,`fill="${i}" style="font-family:'Times New Roman',Times,serif"`,1);
+ if(s.dial==='sector')o+=mins(96,90)+(sq?`<rect x="-52" y="-52" width="104" height="104" fill="none" stroke="${i}"/>`:`<circle r="88" fill="none" stroke="${i}"/><circle r="56" fill="none" stroke="${i}"/>`)+hrs(n=>n%3?at(n*30,k(n*30,72),`<path d="M0 ${sq?-12:-16}V${sq?14:16}" stroke="${i}" stroke-width="2.4"/>`):'')+lbl(h=>h%3?'':h,72,24,`fill="${i}" font-weight="500"`);
+ if(s.dial==='minimal')o+=rng(60,n=>d3&&n===15?'':at(n*6,k(n*6,96),`<path d="M0 0V${n%5?7:20}" stroke="${i}" stroke-width="${n%5?.8:1.5}"/>`))+lbl(h=>h,66,11,`fill="${i}"`);
+ const sc=s.subc==='contrast'?(lum(c)>.5?'#1c1d20':'#efebdf'):c,si=ink(sc);
+ const sub=(x,y,n,cl,lab)=>`<g transform="translate(${x} ${y})"><circle r="27.5" fill="${sc}" stroke="${si}" stroke-opacity=".35"/>${rng(12,q=>at(q*30,25,`<path d="M0 0V${q%3?3:5}" stroke="${si}" stroke-width="1"/>`))}${[1,2,3].slice(0,3).map(q=>{const[u,v]=P(q*120,16);return tx(u,v,7.5,n*q/3,`fill="${si}"`)}).join('')}<g class="${cl}" transform="rotate(${cl==='ss'?216:0})"><path d="M-1.1 7H1.1L.5-22H-.5Z" fill="${si}"/><circle r="2.6" fill="${si}"/></g></g>`;
+ if(M.chr===3)o+=sub(46,0,30,'cm')+sub(-46,0,12,'ch')+sub(0,46,60,'ss');if(M.chr===4)o+=sub(0,-46,30,'cm')+sub(0,46,12,'ch')+sub(-46,0,60,'ss');if(M.chr===2)o+=sub(46,0,30,'cm')+sub(-46,0,60,'ss');if(M.sub)o+=M.sub===9?sub(-46,0,60,'ss'):sub(0,46,60,'ss');
+ if(M.gmt)o+=tx(0,40,8,'GMT',`fill="${s.scol}" font-weight="600"`);
+ if(M.day)o+=`<rect x="29" y="-9" width="27" height="18" rx="1.5" fill="#fbf9f2" stroke="${mt}" stroke-width="1.6"/>`+tx(42.5,.8,11,['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date().getDay()],'fill="#1c1a19" font-weight="600"');
+ if(M.date)o+=`<rect x="56" y="-9" width="22" height="18" rx="1.5" fill="#fbf9f2" stroke="${mt}" stroke-width="1.6"/>`+tx(67,.8,14,new Date().getDate(),'fill="#1c1a19" font-weight="500"');
+ return `<g class="p-dial" data-go="dial"><g transform="scale(${ds(s)})">${o}</g></g>`}
+function hand(s,l,w){const f=`url(#g-${s.hcol})`,e='stroke="#000" stroke-opacity=".4" stroke-width=".6"',lu=d=>`<path class="lu" d="${d}" fill="${LU}"/>`;
+ switch(s.hands){
+ case'baton':return`<path d="M${-w} 14V${-l+2}L0 ${-l-1}L${w} ${-l+2}V14Z" fill="${f}" ${e}/>`+lu(`M${-w*.5}-20V${-l+6}H${w*.5}V-20Z`);
+ case'dauphine':return`<path d="M0 14L${-w*1.7}-9L0 ${-l}Z" fill="${HF[s.hcol][1]}"/><path d="M0 14L${w*1.7}-9L0 ${-l}Z" fill="${HF[s.hcol][3]}"/>`;
+ case'sword':return`<path d="M${-w*.6} 14V-12L${-w*1.75} ${-l*.76}L0 ${-l}L${w*1.75} ${-l*.76}L${w*.6}-12V14Z" fill="${f}" ${e}/>`+lu(`M${-w*.45}-20L${-w*1.05} ${-l*.75}L0 ${-l*.92}L${w*1.05} ${-l*.75}L${w*.45}-20Z`);
+ case'leaf':return`<path d="M-1.2 14L-1-8C${-w*2.1} ${-l*.35} ${-w*1.4} ${-l*.7} 0 ${-l}C${w*1.4} ${-l*.7} ${w*2.1} ${-l*.35} 1-8L1.2 14Z" fill="${f}" ${e}/>`;
+ case'ring':return`<path d="M${-w*.45} 14L${-w*.35} ${-l*.68}H${w*.35}L${w*.45} 14ZM-1.6 ${-l*.84}L0 ${-l}L1.6 ${-l*.84}Z" fill="${f}"/><circle cy="${-l*.76}" r="${w*1.5}" fill="none" stroke="${f}" stroke-width="2"/>`;
+ default:return`<path d="M${-w*.6} 14V${-l*.7}H${-w*(l<65?2.9:1.5)}L0 ${-l}L${w*(l<65?2.9:1.5)} ${-l*.7}H${w*.6}V14Z" fill="${f}" ${e}/>`+lu(`M${-w*(l<65?1.7:.9)} ${-l*.74}L0 ${-l*.93}L${w*(l<65?1.7:.9)} ${-l*.74}Z`)}}
+function hands(s){
+ const M=MOV[s.mov],g=(c,a,x)=>`<g class="${c}" transform="rotate(${a})">${x}</g>`,sh=(c,a,l,w)=>`<g transform="translate(2.5 3.5)" opacity=".22">${g(c,a,`<path d="M${-w} 14V${-l}H${w}V14Z"/>`)}</g>`;
+ const gm=M.gmt?g('gh',200,`<path d="M-1 10V-66H1V10Z" fill="${s.scol}"/><path d="M-7-64H7L0-78Z" fill="${s.scol}"/>`):'';
+ const sec=M.sub?'':g(M.chr?'cs':'sh',M.chr?0:216,`<path d="M-1.5 24H1.5L.55-88H-.55Z" fill="${s.scol}"/><circle cy="20" r="4" fill="${s.scol}"/>${s.dial==='diver'&&!M.chr?`<circle cy="-62" r="4.4" fill="${s.scol}"/><circle class="lu" cy="-62" r="3" fill="${LU}"/>`:''}`);
+ return `<g class="p-hands" data-go="hands"><g transform="scale(${ds(s)})">${sh('hh',304.8,52,3)}${sh('mh',57.6,82,2.4)}${gm}${g('hh',304.8,hand(s,54,4))}${g('mh',57.6,hand(s,85,3.2))}${sec}<circle r="5.4" fill="url(#g-${s.hcol})" stroke="#000" stroke-opacity=".3" stroke-width=".6"/><circle r="1.8" fill="#000" opacity=".45"/></g></g>`}
+const crys=s=>s.shape==='square'?'<path d="M-90-90H10L-90 40Z" fill="#fff" opacity=".07"/>':'<path d="M-86-38A94 94 0 0 1 34-88A150 150 0 0 0-86-38Z" fill="#fff" opacity=".16"/>';
+const sc=(s,x)=>`<g transform="scale(${K(s)})">${x}</g>`;
+const front=s=>sc(s,`<g data-go="band">${band(s)}</g>`+cas(s)+bez(s)+dial(s)+hands(s)+crys(s));
+function parts(s){const it=(x,y,n,g,l)=>`<g data-go="${g}" transform="translate(${x} ${y})"><rect x="-52" y="-66" width="104" height="138" fill="transparent"/><g transform="scale(.36)">${n}</g><text class="cap" y="68">${l}</text></g>`;
+ const h=half(s);
+ return `<svg x="-160" y="-134" width="104" height="122" viewBox="-104 96 208 244" data-go="band">${band(s)}</svg><text class="cap" x="-108" y="-3">${O.band[s.band]}</text>`+it(0,-71,cas(s,1),'case',FIN[s.finish][0]+' case')+it(108,-71,bez(s),'case',(s.shape==='square'?'Square':O.bezel[s.bezel])+' bezel')+it(-54,78,dial(s),'dial',O.dial[s.dial]+' dial')+it(54,78,hands(s),'hands',O.hands[s.hands]+' hands')}
+/* ---------- state ---------- */
+let S={...D},tab='case',view='front',night=false,pose=false,past=[],next=[],saved=[],lastK='',lastT=0,ch={on:0,acc:0};
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},store=()=>{try{localStorage.setItem('wb-now',JSON.stringify(S));localStorage.setItem('wb-saved',JSON.stringify(saved))}catch{}};
+const PART={shape:'case',finish:'case',mm:'case',bezel:'bezel',ins:'bezel',dial:'dial',dcol:'dial',tex:'dial',subc:'dial',hands:'hands',hcol:'hands',scol:'hands',band:'band',bcol:'band',b2:'band',stitch:'band',stripe:'band',mov:'dial'};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function swap(p){if(calm.matches||!p)return;const an=(q,f)=>document.querySelectorAll('#w '+q).forEach(e=>e.animate([{transform:f,opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'}));
+ if(p==='band'){an('.bt','translate(0,-150px)');an('.bb','translate(0,150px)')}else an('.p-'+p,{case:'translate(-60px,0)',bezel:'translate(0,-50px)',dial:'translate(0,60px)',hands:'translate(50px,-50px)'}[p])}
+let els={};
+function draw(){
+ const w=$('w'),f=view==='front';w.setAttribute('viewBox',view==='parts'?'-165 -200 330 410':'-165 -190 330 380');w.innerHTML=f?front(S):parts(S);
+ if(night&&f)w.innerHTML+=`<rect x="-3000" y="-3000" width="6000" height="6000" fill="#0b0d0c" opacity=".88" pointer-events="none"/><g class="lonly" pointer-events="none">${sc(S,bez(S)+dial(S)+hands(S))}</g>`;
+ $('stage').classList.toggle('night',night&&f);
+ els={};for(const c of['hh','mh','sh','gh','ss','cs','cm','ch'])els[c]=[...w.querySelectorAll('.'+c)];
+ document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+ $('undo').disabled=!past.length;$('redo').disabled=!next.length;$('lights').setAttribute('aria-pressed',night);$('pose').setAttribute('aria-pressed',pose);
+ $('lights').hidden=$('pose').hidden=!f;$('chrono').hidden=!(f&&MOV[S.mov].chr);$('mods').hidden=!f;
+ $('mods').style.display=f?'':'none';last='';tick()}
+let last='';
+function tick(){
+ const M=MOV[S.mov],n=new Date(),b=calm.matches?1:M.b,ms=n.getTime();
+ let sec=pose?36:Math.floor((n.getSeconds()+n.getMilliseconds()/1000)*b)/b;
+ const el=ch.acc+(ch.on?ms-ch.on:0),cs=Math.floor(el/1000*b)/b,mi=(pose?9:n.getMinutes())+sec/60,hr=(pose?10:n.getHours()%12)+mi/60;
+ const key=sec+'|'+cs+pose,R=(c,a)=>els[c]?.forEach(e=>e.setAttribute('transform',`rotate(${a.toFixed(2)})`));
+ if(key!==last){last=key;R('hh',hr*30);R('mh',mi*6);R('sh',sec*6);R('ss',sec*6);R('gh',(n.getUTCHours()+n.getUTCMinutes()/60)*15);R('cs',cs*6%360);R('cm',Math.floor(cs/60)%30*12);R('ch',cs/3600%12*30)}}
+const loop=()=>{tick();requestAnimationFrame(loop)};
+function set(k,v,live){const t=Date.now();if(S[k]===v&&!live)return;if(!(k===lastK&&t-lastT<900)){past.push(S);if(past.length>80)past.shift()}lastK=k;lastT=t;next=[];S={...S,[k]:v};
+ if(k==='mov')ch={on:0,acc:0},$('chrono').textContent='Start';
+ store();draw();if(!live){swap(PART[k]);if(k==='mov')swap('hands');panel()}}
+function put(o){past.push(S);next=[];lastK='';S=clean(o);ch={on:0,acc:0};$('chrono').textContent='Start';store();draw();['band','dial','hands'].forEach(swap);panel()}
+/* ---------- panel ---------- */
+const TABS={case:'Case',dial:'Dial',hands:'Hands',band:'Band',build:'Builds'};
+const thumb=(s,vb,f=front)=>`<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${f(s)}</svg>`;
+const pick=(k,l,vb,f)=>`<h2>${l}</h2><div class="row" data-r="${k}">${Object.entries(O[k]).map(([v,n])=>`<button class="t" data-k="${k}" data-x="${v}" aria-pressed="${S[k]===v}">${thumb({...S,[k]:v},vb,f)}${n.n||(Array.isArray(n)?n[0]:n)}</button>`).join('')}</div>`;
+const seg=(k,l)=>`<h2>${l}</h2><div class="row" data-r="${k}">${Object.entries(O[k]).map(([v,n])=>`<button class="g" data-k="${k}" data-x="${v}" aria-pressed="${S[k]===v}">${n}</button>`).join('')}</div>`;
+const col=(k,l)=>`<h2>${l}</h2><div class="row" data-r="${k}">${C[k].map(v=>`<button class="s" style="background:${v}" data-k="${k}" data-x="${v}" aria-label="${l} ${v}" aria-pressed="${S[k]===v}"></button>`).join('')}<label class="s" ${C[k].includes(S[k])?'':'style="box-shadow:0 0 0 3px var(--acc)"'}><input type="color" id="c-${k}" data-c="${k}" value="${S[k]}" aria-label="${l}, custom"></label></div>`;
+const met=(k,l)=>`<h2>${l}</h2><div class="row" data-r="${k}">${Object.entries(O[k]).map(([v,n])=>`<button class="s" style="background:linear-gradient(135deg,${n[1]},${n[2]} 50%,${n[3]})" data-k="${k}" data-x="${v}" aria-label="${n[0]}" title="${n[0]}" aria-pressed="${S[k]===v}"></button>`).join('')}</div>`;
+const sheet=()=>{const L=MOV[S.mov],sq=S.shape==='square',b=S.band,o=[['Case',`${O.mm[S.mm]} ${O.shape[S.shape].toLowerCase()}, ${FIN[S.finish][0].toLowerCase()}`],
+ ['Bezel',sq?'Square, smooth':O.bezel[S.bezel]+(['dive','gmt','tachy'].includes(S.bezel)?` ${S.ins}`:'')],['Dial layout',L.n],['Dial',`${O.dial[S.dial]} markers, ${O.tex[S.tex].toLowerCase()} ${S.dcol}`]];
+ if(L.chr||L.sub)o.push(['Subdials',O.subc[S.subc]]);o.push(['Hands',`${O.hands[S.hands]}, ${HF[S.hcol][0].toLowerCase()}`]);
+ if(!L.sub)o.push([L.gmt?'Seconds and GMT hand':'Seconds hand',S.scol]);
+ o.push(['Band',`${O.band[b]}, ${lugw(S)} mm, ${['leather','rubber','nato'].includes(b)?S.bcol:FIN[S.finish][0].toLowerCase()}`+(b==='leather'?`, stitching: ${O.stitch[S.stitch].toLowerCase()}`:b==='nato'&&S.stripe!=='plain'?`, ${O.stripe[S.stripe].toLowerCase()} stripe ${S.b2}`:'')]);return o};
+const code=()=>'WB1.'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+function panel(){
+ const p=$('panel'),top=p.dataset.tab===tab?p.scrollTop:0,xs={};p.querySelectorAll('[data-r]').forEach(r=>xs[r.dataset.r]=r.scrollLeft);
+ const fo=document.activeElement?.dataset,fk=fo?.k&&[fo.k,fo.x],M=MOV[S.mov],A='-150 -150 300 300';
+ let h='';
+ if(tab==='case')h+=pick('shape','Shape','-170 -170 340 340')+met('finish','Metal')+seg('mm','Diameter')+(S.shape==='square'?'<p>Rotating bezels need a round or cushion case.</p>':pick('bezel','Bezel','0 -130 130 130')+(['dive','gmt','tachy'].includes(S.bezel)?col('ins','Bezel colour'):''));
+ if(tab==='dial')h+=pick('mov','Layout','-108 -108 216 216',s=>sc({...s,mm:'40'},dial(s)+hands(s)))+pick('dial','Markers','-108 -108 216 216',s=>sc(s,dial(s)+hands(s)))+col('dcol','Colour')+pick('tex','Texture','-108 -108 216 216',s=>dial(s))+(M.chr||M.sub?seg('subc','Subdials'):'');
+ if(tab==='hands')h+=pick('hands','Style','-75 -90 150 150',s=>dial(s)+hands(s))+met('hcol','Metal or paint')+col('scol',M.sub?'Accent (not used with small seconds)':M.gmt?'Seconds and GMT hand':M.chr?'Chronograph seconds':'Seconds hand');
+ if(tab==='band')h+=pick('band','Type','-95 60 190 190')+(['leather','rubber','nato'].includes(S.band)?col('bcol','Colour'):`<p>Metal bands match the case: ${FIN[S.finish][0].toLowerCase()}.</p>`)+(S.band==='leather'?seg('stitch','Stitching'):S.band==='nato'?seg('stripe','Stripe')+(S.stripe!=='plain'?col('b2','Stripe colour'):''):'')+`<p>${lugw(S)} mm wide at the lugs for a ${S.mm} mm case.</p>`;
+ if(tab==='build'){const card=(o,n,d)=>`<button class="t" ${d}>${thumb(clean(o),A)}${esc(n)}</button>`;
+  h+=`<h2>Start from</h2><div class="row" data-r="pre">${PRE.map(([n,o],i)=>card(o,n,`data-pre="${i}"`)).join('')}</div><h2><label for="nm">Save this build</label></h2><form class="f" id="sf"><input id="nm" maxlength="24" placeholder="Name" autocomplete="off"><button class="g go">Save</button></form>${saved.length?`<div class="row" data-r="sv" style="margin-top:10px">${saved.map((b,i)=>`<div class="sv">${card(b.s,b.n,`data-sv="${i}" style="width:88px"`)}<button class="x" data-del="${i}" aria-label="Delete ${esc(b.n)}">×</button></div>`).join('')}</div>`:'<p>Saved builds stay in this browser.</p>'}<h2>Build sheet</h2><dl>${sheet().map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="row"><button class="g" id="cs">Copy sheet</button><button class="g" id="cc">Copy build code</button></div><h2><label for="ld">Open a build code</label></h2><form class="f" id="lf"><input id="ld" placeholder="WB1…" autocomplete="off"><button class="g">Open</button></form><p id="msg" role="status"></p>`}
+ p.innerHTML=h;p.dataset.tab=tab;p.scrollTop=top;p.querySelectorAll('[data-r]').forEach(r=>r.scrollLeft=xs[r.dataset.r]||0);
+ if(fk)p.querySelector(`[data-k="${fk[0]}"][data-x="${fk[1]}"]`)?.focus({preventScroll:true})}
+function go(t){if(t===tab)return;tab=t;tabs();draw();panel()}
+const tabs=()=>{$('tabs').innerHTML=Object.entries(TABS).map(([k,n])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${n}</button>`).join('');const b=$('tabs').querySelector('[aria-selected=true]'),T=$('tabs');T.scrollLeft=b.offsetLeft-T.offsetLeft-T.clientWidth/2+b.clientWidth/2};
+/* ---------- events ---------- */
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){go(t);$('tabs').querySelector('[aria-selected=true]').focus({preventScroll:true})}};
+$('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const k=Object.keys(TABS);go(k[(k.indexOf(tab)+d+k.length)%k.length]);$('tabs').querySelector('[aria-selected=true]').focus()}};
+$('w').onclick=e=>{const g=e.target.closest('[data-go]');if(g){const t=g.dataset.go;view='front';if(t===tab){draw()}else go(t)}};
+$('views').onclick=e=>{const v=e.target.dataset.v;if(v){view=v;draw()}};
+$('undo').onclick=()=>{if(past.length){next.push(S);S=past.pop();lastK='';store();draw();panel()}};
+$('redo').onclick=()=>{if(next.length){past.push(S);S=next.pop();lastK='';store();draw();panel()}};
+$('mix').onclick=()=>{const r=a=>a[Math.floor(Math.random()*a.length)],o={};for(const k in D)o[k]=r(O[k]?Object.keys(O[k]):C[k]);
+ const dl=lum(o.dcol)>.5;o.hcol=r(dl?['black','blue','bronze']:['steel','gold','white','rose']);while(Math.abs(lum(o.scol)-lum(o.dcol))<.2)o.scol=r(C.scol);view='front';put(o)};
+$('lights').onclick=()=>{night=!night;draw()};$('pose').onclick=()=>{pose=!pose;draw()};
+$('chrono').onclick=()=>{const b=$('chrono');if(ch.on){ch={on:0,acc:ch.acc+Date.now()-ch.on};b.textContent='Reset'}else if(ch.acc){ch={on:0,acc:0};b.textContent='Start'}else{ch.on=Date.now();b.textContent='Stop'}};
+const say=t=>{const m=$('msg');if(m)m.textContent=t},copy=(t,n)=>{const no=()=>{$('ld').value=t;$('ld').select();say('Copying is blocked here. The text is in the box above, ready to copy.')};try{navigator.clipboard.writeText(t).then(()=>say(n+' copied.'),no)}catch{no()}};
+$('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.k)set(d.k,d.x);else if(d.pre)put(PRE[d.pre][1]);else if(d.sv)put(saved[d.sv].s);else if(d.del){saved.splice(+d.del,1);store();panel()}
+ else if(b.id==='cs')copy(sheet().map(r=>r.join(': ')).join('\n'),'Build sheet');else if(b.id==='cc')copy(code(),'Build code')};
+$('panel').oninput=e=>{const t=e.target;if(t.dataset.c)set(t.dataset.c,t.value,1)};
+$('panel').onchange=e=>{if(e.target.dataset.c)panel()};
+$('panel').onsubmit=e=>{e.preventDefault();if(e.target.id==='sf'){saved.unshift({n:$('nm').value.trim()||'Build '+(saved.length+1),s:S});store();panel()}
+ else try{const o=JSON.parse(decodeURIComponent(escape(atob($('ld').value.trim().replace(/^WB1\./,'')))));if(!o||typeof o!=='object')throw 0;put(o);say('Build opened.')}catch{say('That code does not open a build. Check that all of it was pasted.')}};
+/* ---------- submit (only when Streamlit is the host) ---------- */
+const inSt=new URLSearchParams(location.search).has('streamlitUrl'),post=(type,o={})=>parent.postMessage({isStreamlitMessage:true,type:'streamlit:'+type,...o},'*');
+let waiting=null,timer=0;
+const picture=()=>new Promise(ok=>{const v=document.createElementNS('http://www.w3.org/2000/svg','svg');v.setAttribute('viewBox','-165 -190 330 380');v.setAttribute('width',660);v.setAttribute('height',760);
+ v.innerHTML='<defs>'+$('defs').innerHTML+'</defs><rect x="-165" y="-190" width="330" height="380" fill="#eba890"/>'+front(S);
+ const m=new Image();m.onload=()=>{try{const c=document.createElement('canvas');c.width=660;c.height=760;c.getContext('2d').drawImage(m,0,0,660,760);ok(c.toDataURL('image/png'))}catch{ok('')}};m.onerror=()=>ok('');m.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(v))});
+const idle=(t,done)=>{clearTimeout(timer);waiting=null;$('send').disabled=false;$('send').textContent='Submit';$('sm').textContent=t;$('no').textContent=done?'Close':'Keep editing'};
+if(inSt){
+ document.body.classList.add('st');
+ $('open').onclick=$('open2').onclick=()=>{if(!waiting)idle('');$('sd').showModal()};$('no').onclick=()=>$('sd').close();
+ $('so').onsubmit=async e=>{e.preventDefault();if(waiting)return;const who=$('who').value.trim();if(!who){$('sm').textContent='Add your name first.';return}
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);waiting=id;$('send').disabled=true;$('send').textContent='Sending…';$('sm').textContent='';
+  const png=await picture();post('setComponentValue',{dataType:'json',value:{id,who,note:$('note').value.trim(),build:S,sheet:sheet(),code:code(),png}});
+  timer=setTimeout(()=>idle('No answer from the app yet. Check your connection and submit again.'),30000)};
+ addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='streamlit:render')return;const a=e.data.args?.receipt;
+  if(a&&a.id===waiting)idle(a.ok?'Submitted. Your watch design was received.':'That did not go through. Please try again.',a.ok)});
+ post('componentReady',{apiVersion:1});post('setFrameHeight',{height:Math.max(620,Math.min(900,screen.availHeight-110))})}
+/* ---------- start ---------- */
+const start=d=>{S=clean(d?.S||load('wb-now'));const sv=load('wb-saved');saved=Array.isArray(sv)?sv.filter(b=>b&&b.s).map(b=>({n:String(b.n).slice(0,24),s:clean(b.s)})):[];if(TABS[d?.tab])tab=d.tab;if(['front','parts'].includes(d?.view))view=d.view;tabs();draw();panel();loop()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,tab,view}));hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
